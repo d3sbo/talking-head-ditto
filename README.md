@@ -47,7 +47,7 @@ The image build clones Ditto and downloads its checkpoints from Hugging Face, so
 | `server/talking_head_server.py` | The live server (TensorRT + XTTS/Voicebox) |
 | `server/talking_head_server_PyTorch .py` | Older PyTorch-backend version, kept for reference |
 | `talking_head_server.py` | Earlier single-engine version, kept for reference |
-| `watch-and-copy.ps1` | Older Windows helper that polls for new videos and copies them to a NAS share (superseded by `docker-control.ps1`) |
+| `watch-and-copy.ps1` | Older Windows helper that polls for new videos and copies them to a NAS share (superseded by `docker-control.ps1`; it still copies videos to the public `www` folder) |
 | `windows/docker-control.ps1` | Tiny HTTP listener on the Docker host that Node-RED calls to start/stop containers and copy the finished video to Home Assistant |
 | `tts-server/` | XTTS v2 voice-cloning server used as one of the two TTS engines |
 | `home-assistant/` | Node-RED flow, dashboard view, helper and video player page |
@@ -60,13 +60,13 @@ The whole run is driven from Home Assistant:
 1. Something fires the Home Assistant event `generate_talking_head_video` (an automation, a button, or the daily summary flow).
 2. The Node-RED flow reads the summary text, rewrites it so it reads well aloud (dates, units, times, abbreviations) and formats it for the chosen engine.
 3. It calls `docker-control.ps1` to start the containers for that engine, polls `/health` until the server is ready (up to 36 tries), then POSTs to `/generate`.
-4. When the video is done it asks `docker-control.ps1` to copy it into Home Assistant (`www/Ai-Assistant/summary.mp4` plus the media folder) and stop the containers. You get a phone notification if the copy fails.
+4. When the video is done it asks `docker-control.ps1` to copy it into Home Assistant (the `AI-Assistant` media folder) and stop the containers. You get a phone notification if the copy fails.
 
 ### Home Assistant setup
 
 - **Node-RED flow:** import `home-assistant/node-red/talking-head-flow.json` (Menu > Import). Then set the `DOCKER_DESKTOP` environment variable (see below), change `192.168.1.20` in *Check Ditto Health* and *Prepare Generate Request* to your GPU host, and change `notify.mobile_app_your_phone` in *Notify Copy Failed* to your phone. It reads the summary from the global `daily_summary_full` (and optional `daily_summary_header`), so any flow that sets that will work. A few older, disconnected nodes are kept in the tab for reference.
 - **Helper:** `home-assistant/helpers.yaml` creates `input_select.tts_engine` (XTTS v2 or Voicebox), which the flow reads to choose the engine.
-- **Video player:** copy `home-assistant/www/Ai-Assistant/player.html` to `<config>/www/Ai-Assistant/player.html`. It always loads the newest `summary.mp4`.
+- **Video player:** copy `home-assistant/www/Ai-Assistant/player.html` to `<config>/www/Ai-Assistant/player.html`. It plays the newest `daily_summary_*.mp4` from **Media > Local Media > AI-Assistant**, using your Home Assistant login. It only works inside a dashboard card, not if you open it directly. Videos used to be copied to `www`, which anyone who can reach Home Assistant can open without a login. If you have an old `www/Ai-Assistant/summary.mp4`, delete it once the new player works.
 - **Dashboard:** `home-assistant/dashboard-ai-assistant.yaml` is a view with the video and the engine picker.
 
 ### docker-control.ps1
@@ -78,7 +78,7 @@ Runs on the Windows Docker host and listens on port 2376. Node-RED reaches it th
 | `/start-ditto`, `/stop-ditto` | Start/stop `tts_server` + `talking_head_server` (XTTS engine) |
 | `/start-ditto-voicebox`, `/stop-ditto-voicebox` | Start/stop `voicebox` + `talking_head_server` |
 | `/start-birdwatch`, `/stop-birdwatch` | Start/stop the BirdWatch container |
-| `/copy-video` | Copy the newest video to the Home Assistant `config` and `media` Samba shares |
+| `/copy-video` | Copy the newest video to the Home Assistant `media` Samba share |
 
 It reads Samba credentials from `C:\docker_desktop\nas-cred.txt` (line 1 user, line 2 password). Keep that file out of git.
 

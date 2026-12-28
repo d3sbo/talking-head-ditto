@@ -1,16 +1,46 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; background: black; }
   video { width: 100%; height: 100vh; display: block; }
+  #m { color: #ccc; font: 16px sans-serif; padding: 16px; }
+  #m:empty { display: none; }
 </style>
 </head>
 <body>
+<div id="m"></div>
 <video controls playsinline id="v"></video>
 <script>
-  // Cache-bust so the dashboard always loads the newest summary.mp4
-  document.getElementById('v').src = '/local/Ai-Assistant/summary.mp4?t=' + Date.now();
+  // Plays the newest daily summary straight from Media > Local Media > AI-Assistant.
+  // Nothing is stored in /www. Uses the dashboard's own login (this page runs in
+  // an iframe card), so it only works inside Home Assistant, not opened directly.
+  const FOLDER = 'media-source://media_source/local/AI-Assistant';
+
+  async function getHass() {
+    for (let i = 0; i < 40; i++) {
+      const el = window.parent.document.querySelector('home-assistant');
+      if (el && el.hass && el.hass.callWS) return el.hass;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    throw new Error('open this from the Home Assistant dashboard');
+  }
+
+  async function load() {
+    const hass = await getHass();
+    const dir = await hass.callWS({ type: 'media_source/browse_media', media_content_id: FOLDER });
+    const newest = (dir.children || [])
+      .filter(c => /^daily_summary_\d{8}_\d{6}\.mp4$/.test(c.title))
+      .sort((a, b) => b.title.localeCompare(a.title))[0];
+    if (!newest) throw new Error('no videos in the AI-Assistant media folder');
+    const res = await hass.callWS({ type: 'media_source/resolve_media', media_content_id: newest.media_content_id });
+    document.getElementById('v').src = res.url;
+  }
+
+  load().catch(e => {
+    document.getElementById('m').textContent = 'Could not load the video: ' + (e.message || e.code || e);
+  });
 </script>
 </body>
 </html>
