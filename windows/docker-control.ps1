@@ -70,26 +70,14 @@ try {
                 CvLog "listing output dir..."
                 $outputDir = "C:\docker_desktop\talking-head-ditto\output"
                 $latest = Get-ChildItem $outputDir -Filter "*.mp4" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-                $dst1 = "\\192.168.1.10\config\www\Ai-Assistant\summary.mp4"
                 $copyOk = 0
                 $copyFail = 0
                 if ($latest) {
                     CvLog "latest = $($latest.Name)"
-                    $dst2 = "\\192.168.1.10\media\AI-Assistant\" + $latest.Name
-                    CvLog "copying to www..."
-                    try {
-                        Copy-Item -Path $latest.FullName -Destination $dst1 -Force
-                        CvLog "www copy OK"
-                        Write-Host "Copied $($latest.Name) to www as summary.mp4"
-                        $copyOk++
-                    } catch {
-                        CvLog "www copy FAILED: $_"
-                        Write-Host "Failed to copy to www: $_"
-                        $copyFail++
-                    }
+                    $dst = "\\192.168.1.10\media\AI-Assistant\" + $latest.Name
                     CvLog "copying to media..."
                     try {
-                        Copy-Item -Path $latest.FullName -Destination $dst2 -Force
+                        Copy-Item -Path $latest.FullName -Destination $dst -Force
                         CvLog "media copy OK"
                         Write-Host "Copied $($latest.Name) to media"
                         $copyOk++

@@ -3,7 +3,9 @@
 #
 # The video card loads /local/Ai-Assistant/player.html, i.e. the file
 # home-assistant/www/Ai-Assistant/player.html copied to <config>/www/Ai-Assistant/.
-# docker-control.ps1 (/copy-video) drops each new video there as summary.mp4.
+# It plays the newest video from Media > Local Media > AI-Assistant, where
+# docker-control.ps1 (/copy-video) saves each one. No video is stored in www.
+# Raise the ?v= number after changing player.html, or browsers keep the old page.
 type: sections
 title: Ai Assistant
 path: ai-assistant
@@ -13,7 +15,7 @@ sections:
     column_span: 4
     cards:
       - type: iframe
-        url: /local/Ai-Assistant/player.html
+        url: /local/Ai-Assistant/player.html?v=2
         aspect_ratio: 56%
         grid_options:
           columns: full
